@@ -1,0 +1,230 @@
+import { useEffect, useRef, useState } from "react";
+import './ui/styles/components.css';
+
+const N = 5000; // cantidad de partículas (bajalo a 3500 si va lento)
+const CAMARA = 1000; // más chico = más diferencia de tamaño por profundidad
+const REVELAR = 1.2; // segundos hasta que aparece el home (subilo para que aparezca más tarde)
+const ITEMS = [
+  { nombre: "Inicio", href: "#inicio" },
+  { nombre: "Proyectos", href: "#proyectos" },
+  { nombre: "Sobre mí", href: "#sobre-mi" },
+  { nombre: "Contacto", href: "#contacto" },
+];
+
+
+// número aleatorio con forma de campana (concentrado en el centro)
+const gauss = () =>
+  (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 2;
+
+// arranca y frena suave
+const suave = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+
+export default function PaginaParticulas({ children }) {
+  const canvasRef = useRef(null);
+  const [listo, setListo] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    let W = 0;
+    let H = 0;
+    let x0 = 0;
+    let y0 = 0;
+    let largo = 0;
+    let revelado = false;
+
+    const mouse = { x: -9999, y: -9999, rapidez: 0 };
+    const onda = { x: 0, y: 0, r: 0, fuerza: 0 };
+
+    // cada partícula tiene su lugar fijo dentro del cono
+    const ps = Array.from({ length: N }, () => {
+      const d = Math.pow(Math.random(), 1.2); // más densidad cerca del origen
+      const suelta = Math.random() < 0.07; // algunas se dispersan más lejos
+      return {
+        d,
+        lado: gauss() * (suelta ? 5 : 1), // posición lateral (campana)
+        z: (Math.random() - 0.5) * 400,
+        fase: Math.random() * Math.PI * 2,
+        vel: 0.1 + Math.random() * 0.9,
+        delay: 0.3 + d * 0.9 + Math.random() * 0.4, // las cercanas salen primero
+        dur: 1 + Math.random() * 0.8, // duración de su recorrido
+        hx: 0,
+        hy: 0,
+        ox: 0,
+        oy: 0,
+        vx: 0,
+        vy: 0,
+      };
+    });
+
+    const resize = () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      x0 = W * 0.001; // origen del cono (borde izquierdo)
+      y0 = H * 0.47;
+      largo = W * 0.95; // hasta dónde llega el polvo
+      for (const p of ps) {
+        // el cono se abre a medida que se aleja del origen
+        p.hx = x0 + p.d * largo;
+        p.hy = y0 + p.lado * (2 + p.d * largo * 0.06);
+      }
+    };
+    resize();
+
+    let t = 0;
+    let raf;
+    const loop = () => {
+      t += 0.016;
+
+      if (!revelado && t > REVELAR) {
+        revelado = true;
+        setListo(true);
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, H);
+
+      // los puntos se suman: donde hay muchos juntos se funden en blanco
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = "#fff";
+
+      mouse.rapidez *= 0.85;
+
+      if (onda.fuerza > 0.02) {
+        onda.r += 18;
+        onda.fuerza *= 0.97;
+      } else {
+        onda.fuerza = 0;
+      }
+
+      const xs = x0 + 40; // dónde están juntas al principio
+
+      for (const p of ps) {
+        // progreso de este recorrido (0 = juntas, 1 = en su lugar)
+        const prog = Math.min(1, Math.max(0, (t - p.delay) / p.dur));
+        const e = suave(prog);
+        const asentada = prog >= 1;
+
+        // mouse y onda: solo cuando ya están en su lugar
+        if (asentada) {
+          const px = p.hx + p.ox;
+          const py = p.hy + p.oy;
+
+          if (mouse.rapidez > 0.5) {
+            const dx = px - mouse.x;
+            const dy = py - mouse.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 180 && d > 1) {
+              const fm = Math.pow(1 - d / 180, 2) * Math.min(mouse.rapidez, 40) * 0.12;
+              p.vx += (dx / d) * fm - (dy / d) * fm * 0.4;
+              p.vy += (dy / d) * fm + (dx / d) * fm * 0.4;
+            }
+          }
+
+          if (onda.fuerza > 0) {
+            const dx = px - onda.x;
+            const dy = py - onda.y;
+            const d = Math.hypot(dx, dy);
+            const g = Math.abs(d - onda.r);
+            if (g < 140 && d > 1) {
+              const fo = (1 - g / 140) * onda.fuerza * 7;
+              p.vx += (dx / d) * fo;
+              p.vy += (dy / d) * fo;
+            }
+          }
+        }
+
+        // resorte: vuelve a su lugar
+        p.vx += -p.ox * 0.02;
+        p.vy += -p.oy * 0.02;
+        p.vx *= 0.9;
+        p.vy *= 0.9;
+        p.ox += p.vx;
+        p.oy += p.vy;
+
+        // posición en reposo (con su movimiento suave)
+        const amp = 1.5 + p.d * 7;
+        const rx = p.hx + p.ox + Math.sin(t * p.vel + p.fase) * amp;
+        const ry = p.hy + p.oy + Math.cos(t * p.vel * 0.8 + p.fase * 1.3) * amp;
+
+        // posición de salida: nube que gira despacio cerca del origen
+        const rad = 4 + p.d * 30;
+        const ang = p.fase + t * p.vel * 0.8;
+        const cx = xs + Math.cos(ang) * rad;
+        const cy = y0 + Math.sin(ang) * rad * 0.6;
+
+        // mezcla suave entre la nube y su lugar
+        const x = cx + (rx - cx) * e;
+        const y = cy + (ry - cy) * e;
+
+        // 3D: perspectiva con vaivén de profundidad
+        const z = p.z + Math.sin(t * 0.9 + p.fase) * 30;
+        const f = CAMARA / (CAMARA + z);
+        const titileo = 0.8 + Math.sin(t * 1.5 + p.fase * 2) * 0.2;
+        const alphaBase = Math.min(1, f * 0.8) * (0.3 + (1 - p.d) * 0.3) * titileo;
+        const alpha = alphaBase * (0.2 + 0.8 * e); // aparecen con fundido
+        const s = Math.max(0.9, f * 1.5);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(x, y, s, s);
+      }
+
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+
+    const alMover = (e) => {
+      mouse.rapidez = Math.hypot(e.movementX, e.movementY);
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+    const alClickear = (e) => {
+      const item = e.target.closest?.(".liquid-item");
+      if (item) {
+        const r = item.getBoundingClientRect();
+        Object.assign(onda, {
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+          r: 0,
+          fuerza: 1,
+        });
+      }
+    };
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", alMover);
+    window.addEventListener("pointerdown", alClickear);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", alMover);
+      window.removeEventListener("pointerdown", alClickear);
+    };
+  }, []);
+
+  return (
+    <div style={{ background: "#000", minHeight: "100vh", color: "#fff" }}>
+      <canvas
+        ref={canvasRef}
+        style={{ position: "fixed", inset: 0, pointerEvents: "none" }}
+      />
+
+      {/* <Nav items={ITEMS} visible={listo} /> */}
+
+      {/* el home aparece con un fundido suave cuando la animación va avanzada */}
+      <main
+        style={{
+          position: "relative",
+          zIndex: 1,
+          opacity: listo ? 1 : 0,
+          visibility: listo ? "visible" : "hidden",
+          transition: "opacity 1.6s ease",
+        }}
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
