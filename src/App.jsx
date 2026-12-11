@@ -1,28 +1,43 @@
-import { Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
 
-import Footer from './components/layout/Footer.jsx';
 import HomePage from './Pages/HomePage.jsx';
-import Proyectos from './pages/Proyectos.jsx';
-import SobreMi from './pages/SobreMi.jsx';
-import Contacto from './pages/Contacto.jsx';
-import ImagenInteractiva from './components/img.jsx'
+import Proyectos from './Pages/Proyectos.jsx';
+import SobreMi from './Pages/SobreMi.jsx';
+import Contacto from './Pages/Contacto.jsx';
+import ImagenInteractiva from './components/img.jsx';
 
 export default function App() {
+    // Cuando una página entra en pantalla, le agrega "visible" y su contenido baja en cascada
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.25 }
+        );
+        document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+        return () => observer.disconnect();
+    }, []);
+
     return (
-        <>
-            {/* <Header />
-            <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/proyectos" element={<Proyectos />} />
-                <Route path="/sobre-mi" element={<SobreMi />} />
-                <Route path="/contacto" element={<Contacto />} />
-                <Route path="/imagen" element={<ImagenInteractiva />} />
-            </Routes>
-            <Footer /> */}
-                <ImagenInteractiva>
-                    <HomePage />
-                </ImagenInteractiva>
-            
-        </>
+        <ImagenInteractiva>
+            <div id="inicio" className="pagina">
+                <HomePage />
+            </div>
+            <div id="proyectos" className="pagina reveal">
+                <Proyectos />
+            </div>
+            <div id="sobre-mi" className="pagina reveal">
+                <SobreMi />
+            </div>
+            <div id="contacto" className="pagina reveal">
+                <Contacto />
+            </div>
+        </ImagenInteractiva>
     );
 }

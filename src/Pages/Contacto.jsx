@@ -1,24 +1,18 @@
-import { useEffect } from 'react';
-
 const canales = [
-    { label: 'Email', valor: 'tu-email@ejemplo.com', href: 'mailto:tu-email@ejemplo.com' },
+    { label: 'Email', valor: 'juanignaciolinares2013@gmail.com', href: 'mailto:juanignaciolinares2013@gmail.com' },
     { label: 'GitHub', valor: 'github.com/Chuchuy-code', href: 'https://github.com/Chuchuy-code' },
-    { label: 'LinkedIn', valor: 'tu-linkedin', href: '#' },
+    { label: 'LinkedIn', valor: 'www.linkedin.com/in/chuchuy-juan', href: 'www.linkedin.com/in/chuchuy-juan' },
 ];
 
 export default function Contacto() {
-    useEffect(() => {
-        document.title = 'Contacto - Juan';
-    }, []);
-
     return (
         <section className="contact-section">
             <span className="eyebrow">CONTACTO</span>
-            <h1>Hablemos</h1>
             <p className="lead">
                 ¿Buscás sumar a alguien con ganas de aprender y aportar? Escribime por
                 cualquiera de estos canales.
             </p>
+            <h1>Hablemos</h1>
 
             <ul className="contact-list">
                 {canales.map((canal) => (

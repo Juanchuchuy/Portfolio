@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import profile from '../assets/img/profile-image.jpg';
 import QuickButtons from '../components/ui/QuickButtons.jsx';
-import { href } from 'react-router-dom';
 
 
 const roles = ['Web Developer', 'Mobile Developer', 'UX/UI Designer'];
@@ -10,9 +9,10 @@ const roles = ['Web Developer', 'Mobile Developer', 'UX/UI Designer'];
 const TYPE_SPEED = 80;           // ms entre cada letra al escribir
 const DELETE_SPEED = 40;         // ms entre cada letra al borrar
 const PAUSE_AFTER_TYPE = 1800;   // ms de pausa con el texto completo antes de borrar
+const INICIO_ROL = 2400;         // ms hasta que empieza a escribirse el rol (después del nombre)
 const itemsQuick = [
-    {nombre : 'Mi trabajo', href : 'Proyectos'},
-  {nombre : 'Hablemos', href : 'Contacto'}
+    {nombre : 'Mi trabajo', href : '#proyectos'},
+  {nombre : 'Hablemos', href : '#contacto', brillo : true}
 
 ]
 
@@ -20,7 +20,7 @@ export default function Home() {
     const [rol, setRol] = useState('');
 
     useEffect(() => {
-        document.title = 'Juan - Portafolio';
+        document.title = 'Ignacio Chuchuy';
     }, []);
 
     // Efecto máquina de escribir
@@ -61,7 +61,7 @@ export default function Home() {
             }
         }
 
-        tick();
+        timer = setTimeout(tick, INICIO_ROL);
         return () => clearTimeout(timer);
     }, []);
 
@@ -70,7 +70,7 @@ export default function Home() {
             <div className="hero-text">
                 <h1 className="hero-title">
                     <span className="line-dim"></span>
-                    <span className="line-gradient">Ignacio Linares</span>
+                    <span className="line-gradient">Ignacio Chuchuy</span>
                 </h1>
                 <br />
                 <p className="hero-subtitle">

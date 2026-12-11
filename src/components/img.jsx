@@ -4,6 +4,9 @@ import './ui/styles/components.css';
 const N = 5000; // cantidad de partículas (bajalo a 3500 si va lento)
 const CAMARA = 1000; // más chico = más diferencia de tamaño por profundidad
 const REVELAR = 1.2; // segundos hasta que aparece el home (subilo para que aparezca más tarde)
+// ángulo (en radianes) del cono en cada página, de arriba hacia abajo:
+// 0 = horizontal, 1.15 = apuntando casi hacia abajo. Una por sección (4 secciones).
+const ANGULOS = [0, 0.2, 0.35, 0.50];
 const ITEMS = [
   { nombre: "Inicio", href: "#inicio" },
   { nombre: "Proyectos", href: "#proyectos" },
@@ -32,6 +35,8 @@ export default function PaginaParticulas({ children }) {
     let y0 = 0;
     let largo = 0;
     let revelado = false;
+    let angulo = 0; // ángulo actual del cono (se acerca suave al objetivo)
+    let objetivo = 0; // ángulo que le corresponde según el scroll
 
     const mouse = { x: -9999, y: -9999, rapidez: 0 };
     const onda = { x: 0, y: 0, r: 0, fuerza: 0 };
@@ -48,6 +53,8 @@ export default function PaginaParticulas({ children }) {
         vel: 0.1 + Math.random() * 0.9,
         delay: 0.3 + d * 0.9 + Math.random() * 0.4, // las cercanas salen primero
         dur: 1 + Math.random() * 0.8, // duración de su recorrido
+        along: 0, // distancia a lo largo del cono
+        lat: 0, // distancia hacia el costado del cono
         hx: 0,
         hy: 0,
         ox: 0,
@@ -65,11 +72,21 @@ export default function PaginaParticulas({ children }) {
       largo = W * 0.95; // hasta dónde llega el polvo
       for (const p of ps) {
         // el cono se abre a medida que se aleja del origen
-        p.hx = x0 + p.d * largo;
-        p.hy = y0 + p.lado * (2 + p.d * largo * 0.06);
+        p.along = p.d * largo;
+        p.lat = p.lado * (2 + p.d * largo * 0.06);
       }
     };
     resize();
+
+    // el scroll define hacia dónde apunta el cono
+    const alScrollear = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const prog = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const pos = prog * (ANGULOS.length - 1);
+      const i = Math.min(ANGULOS.length - 2, Math.floor(pos));
+      objetivo = ANGULOS[i] + (ANGULOS[i + 1] - ANGULOS[i]) * (pos - i);
+    };
+    alScrollear();
 
     let t = 0;
     let raf;
@@ -101,7 +118,16 @@ export default function PaginaParticulas({ children }) {
 
       const xs = x0 + 40; // dónde están juntas al principio
 
+      // el cono gira suave hacia el ángulo del scroll
+      angulo += (objetivo - angulo) * 0.08;
+      const cosA = Math.cos(angulo);
+      const sinA = Math.sin(angulo);
+
       for (const p of ps) {
+        // lugar de la partícula en el cono ya girado
+        p.hx = x0 + p.along * cosA - p.lat * sinA;
+        p.hy = y0 + p.along * sinA + p.lat * cosA;
+
         // progreso de este recorrido (0 = juntas, 1 = en su lugar)
         const prog = Math.min(1, Math.max(0, (t - p.delay) / p.dur));
         const e = suave(prog);
@@ -194,11 +220,15 @@ export default function PaginaParticulas({ children }) {
     };
 
     window.addEventListener("resize", resize);
+    window.addEventListener("resize", alScrollear);
+    window.addEventListener("scroll", alScrollear, { passive: true });
     window.addEventListener("pointermove", alMover);
     window.addEventListener("pointerdown", alClickear);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", alScrollear);
+      window.removeEventListener("scroll", alScrollear);
       window.removeEventListener("pointermove", alMover);
       window.removeEventListener("pointerdown", alClickear);
     };

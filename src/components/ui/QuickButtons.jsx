@@ -1,5 +1,4 @@
 import './styles/QuickButtons.css'
-import { Link } from 'react-router-dom';
 
 export default function QuickButtons({items}) {
 
@@ -24,9 +23,9 @@ export default function QuickButtons({items}) {
         }}
       >
         {items.map((it) => (
-         <Link key={it.nombre} to={it.href} className='btn' >
+         <a key={it.nombre} href={it.href} className={it.brillo ? 'btn btn-brillo' : 'btn'}>
               {it.nombre}
-         </Link>
+         </a>
         ))}
       </div>
     </>

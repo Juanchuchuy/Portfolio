@@ -69,3 +69,25 @@
 
 
 
+
+
+/* Reflejo que cruza el botón "Hablemos": 2 veces y listo */
+.btn-brillo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg);
+  animation: reflejo 3s ease-in-out 2; /* 2 repeticiones */
+  animation-delay: 4.6s;               /* después de que aparece el hero */
+}
+
+@keyframes reflejo {
+  0%   { left: -60%; }
+  40%  { left: 130%; }
+  100% { left: 130%; } /* pausa antes de la segunda pasada */
+}
