@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import './ui/styles/components.css';
 
-const N = 5000; // cantidad de partículas (bajalo a 3500 si va lento)
+const PARTICULAS_ESCRITORIO = 1800;
+const PARTICULAS_MOBILE = 420;
+const PARTICULAS_ESTATICAS = 140;
 const CAMARA = 1000; // más chico = más diferencia de tamaño por profundidad
 const REVELAR = 1.2; // segundos hasta que aparece el home (subilo para que aparezca más tarde)
 // ángulo (en radianes) del cono en cada página, de arriba hacia abajo:
@@ -29,6 +31,13 @@ export default function PaginaParticulas({ children }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
+    const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const esMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+    const cantidadParticulas = reducirMovimiento
+      ? PARTICULAS_ESTATICAS
+      : esMobile ? PARTICULAS_MOBILE : PARTICULAS_ESCRITORIO;
+    const intervaloFrame = esMobile ? 1000 / 30 : 1000 / 60;
+    const tiempoRevelar = esMobile ? 0.45 : REVELAR;
     let W = 0;
     let H = 0;
     let x0 = 0;
@@ -42,7 +51,7 @@ export default function PaginaParticulas({ children }) {
     const onda = { x: 0, y: 0, r: 0, fuerza: 0 };
 
     // cada partícula tiene su lugar fijo dentro del cono
-    const ps = Array.from({ length: N }, () => {
+    const ps = Array.from({ length: cantidadParticulas }, () => {
       const d = Math.pow(Math.random(), 1.2); // más densidad cerca del origen
       const suelta = Math.random() < 0.07; // algunas se dispersan más lejos
       return {
@@ -88,12 +97,19 @@ export default function PaginaParticulas({ children }) {
     };
     alScrollear();
 
-    let t = 0;
+    let t = reducirMovimiento ? REVELAR + 1 : 0;
     let raf;
-    const loop = () => {
-      t += 0.016;
+    let ultimoFrame = 0;
+    const loop = (ahora = 0) => {
+      if (document.hidden) return;
+      if (!reducirMovimiento && ahora - ultimoFrame < intervaloFrame) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      ultimoFrame = ahora;
+      if (!reducirMovimiento) t += intervaloFrame / 1000;
 
-      if (!revelado && t > REVELAR) {
+      if (!revelado && t > tiempoRevelar) {
         revelado = true;
         setListo(true);
       }
@@ -197,7 +213,7 @@ export default function PaginaParticulas({ children }) {
         ctx.fillRect(x, y, s, s);
       }
 
-      raf = requestAnimationFrame(loop);
+      if (!reducirMovimiento) raf = requestAnimationFrame(loop);
     };
     loop();
 
@@ -222,22 +238,30 @@ export default function PaginaParticulas({ children }) {
     window.addEventListener("resize", resize);
     window.addEventListener("resize", alScrollear);
     window.addEventListener("scroll", alScrollear, { passive: true });
-    window.addEventListener("pointermove", alMover);
+    if (!esMobile && !reducirMovimiento) window.addEventListener("pointermove", alMover);
     window.addEventListener("pointerdown", alClickear);
+    const alCambiarVisibilidad = () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (!reducirMovimiento) raf = requestAnimationFrame(loop);
+      else loop();
+    };
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("resize", alScrollear);
       window.removeEventListener("scroll", alScrollear);
-      window.removeEventListener("pointermove", alMover);
+      if (!esMobile && !reducirMovimiento) window.removeEventListener("pointermove", alMover);
       window.removeEventListener("pointerdown", alClickear);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
     };
   }, []);
 
   return (
-    <div style={{ background: "#000", minHeight: "100vh", color: "#fff" }}>
+    <div className="particle-shell" style={{ background: "#000", minHeight: "100svh", color: "#fff" }}>
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         style={{ position: "fixed", inset: 0, pointerEvents: "none" }}
       />
 
@@ -245,6 +269,7 @@ export default function PaginaParticulas({ children }) {
 
       {/* el home aparece con un fundido suave cuando la animación va avanzada */}
       <main
+        className="portfolio-main"
         style={{
           position: "relative",
           zIndex: 1,

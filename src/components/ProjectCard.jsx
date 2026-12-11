@@ -2,6 +2,7 @@ export default function ProjectCard({ titulo, descripcion, stack, link, demoLink
     const ref = `REF-${String(index + 1).padStart(2, '0')}`;
 
     const seguirPuntero = (e) => {
+        if (e.pointerType !== 'mouse') return;
         const r = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);

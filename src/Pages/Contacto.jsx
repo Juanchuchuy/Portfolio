@@ -1,7 +1,7 @@
 const canales = [
     { label: 'Email', valor: 'juanignaciolinares2013@gmail.com', href: 'mailto:juanignaciolinares2013@gmail.com' },
     { label: 'GitHub', valor: 'github.com/Chuchuy-code', href: 'https://github.com/Chuchuy-code' },
-    { label: 'LinkedIn', valor: 'www.linkedin.com/in/chuchuy-juan', href: 'www.linkedin.com/in/chuchuy-juan' },
+    { label: 'LinkedIn', valor: 'linkedin.com/in/chuchuy-juan', href: 'https://www.linkedin.com/in/chuchuy-juan' },
 ];
 
 export default function Contacto() {
@@ -18,7 +18,13 @@ export default function Contacto() {
                 {canales.map((canal) => (
                     <li key={canal.label}>
                         <span className="label">{canal.label}</span>
-                        <a href={canal.href} target="_blank" rel="noreferrer">{canal.valor}</a>
+                        <a
+                            href={canal.href}
+                            target={canal.href.startsWith('http') ? '_blank' : undefined}
+                            rel={canal.href.startsWith('http') ? 'noreferrer' : undefined}
+                        >
+                            {canal.valor}
+                        </a>
                     </li>
                 ))}
             </ul>

@@ -1,9 +1,6 @@
 import './styles/QuickButtons.css'
 
 export default function QuickButtons({items}) {
-
-
-  
   return (
     <>
        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">

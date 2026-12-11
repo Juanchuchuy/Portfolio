@@ -10,7 +10,7 @@ const tecnologias = [
 
 // Con pocos íconos, una sola copia no alcanza para llenar el ancho:
 // repetimos la lista 4 veces (dos mitades iguales) para que el loop siga continuo
-const items = [...tecnologias, ...tecnologias, ...tecnologias, ...tecnologias];
+const items = [...tecnologias, ...tecnologias];
 
 export default function HeroCarousel() {
     const wrapperRef = useRef(null);
@@ -20,7 +20,8 @@ export default function HeroCarousel() {
         const wrapper = wrapperRef.current;
         const track = trackRef.current;
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!wrapper || !track || prefersReducedMotion) return;
+        const isTouch = window.matchMedia('(pointer: coarse)').matches;
+        if (!wrapper || !track || prefersReducedMotion || isTouch) return;
 
         let frameId;
 

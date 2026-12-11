@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import HeroCarousel from '../components/HeroCarousel.jsx';
-import profile from '../assets/img/profile-image.jpg';
 import QuickButtons from '../components/ui/QuickButtons.jsx';
 
 
